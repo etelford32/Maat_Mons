@@ -1,0 +1,44 @@
+<!--
+WordPress Custom HTML Block Example
+Copy and paste this into a WordPress Custom HTML block
+-->
+
+<!-- Container for the simulation -->
+<div id="maat-mons-embed" style="width: 100%; height: 800px; position: relative;">
+    <!-- Option 1: If you uploaded the file to your media library -->
+    <iframe
+        src="/wp-content/uploads/maat-mons-simulation.html"
+        width="100%"
+        height="100%"
+        frameborder="0"
+        style="border: none; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+    </iframe>
+
+    <!-- Option 2: If you're hosting it elsewhere -->
+    <!-- <iframe
+        src="https://your-site.com/path/to/maat-mons-simulation.html"
+        width="100%"
+        height="100%"
+        frameborder="0"
+        style="border: none; border-radius: 10px;">
+    </iframe> -->
+</div>
+
+<!-- Optional: Add a caption below -->
+<div style="text-align: center; margin-top: 20px; font-family: Arial, sans-serif;">
+    <p style="color: #666; font-size: 14px;">
+        <strong>Interactive 3D Simulation of Maat Mons</strong><br>
+        The tallest volcano on Venus | Data from NASA Magellan Mission<br>
+        <em>Drag to rotate • Scroll to zoom • Click controls for more options</em>
+    </p>
+</div>
+
+<!--
+SHORTCODE VERSION:
+If you added the shortcode to functions.php, just use:
+[maat_mons]
+
+FULL PAGE VERSION:
+For a dedicated page, set the page template to "Full Width"
+and use the entire maat-mons-simulation.html content
+-->
