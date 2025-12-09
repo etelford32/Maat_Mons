@@ -5,9 +5,10 @@ An interactive 3D simulation of Maat Mons, the tallest volcano on Venus, using N
 ## Features
 
 - **3D Interactive Visualization**: Explore Maat Mons in 3D with mouse controls
+- **Volcanic Eruption**: Watch lava slowly ooze and flow from the crater down the slopes
 - **NASA Data Integration**: Based on real NASA Magellan spacecraft radar mapping data
 - **Venus Atmosphere**: Includes atmospheric glow and realistic Venus environment
-- **Interactive Controls**: Auto-rotate, zoom, and manual camera controls
+- **Interactive Controls**: Trigger eruptions, auto-rotate, zoom, and manual camera controls
 - **Educational Information**: Displays key facts about Maat Mons and Venus
 - **Responsive Design**: Works on desktop and mobile devices
 
@@ -69,11 +70,21 @@ Then use `[maat_mons]` anywhere in your content.
 
 ## Controls
 
+- **Start Eruption Button**: Trigger volcanic eruption with flowing lava
 - **Mouse Drag**: Rotate the volcano
 - **Mouse Wheel**: Zoom in/out
 - **Auto Rotate Button**: Start/stop automatic rotation
 - **Zoom Buttons**: Precise zoom control
 - **Reset Button**: Return to default view
+
+## Eruption Features
+
+When you click "Start Eruption", you'll see:
+- **Bubbling Lava Pool**: Churning molten lava in the crater with pulsing glow
+- **Lava Particles**: Hot lava chunks erupting from the summit
+- **Flowing Lava Streams**: 8 streams of lava slowly oozing down the slopes
+- **Realistic Physics**: Lava particles follow gravity and cool as they fall
+- **Emissive Glow**: Bright orange-red lava illuminates the volcano
 
 ## Technical Details
 
