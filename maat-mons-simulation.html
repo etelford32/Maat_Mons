@@ -470,12 +470,14 @@
 
             const curve = new THREE.CatmullRomCurve3(points);
             const tubeGeometry = new THREE.TubeGeometry(curve, segments, 0.3, 8, false);
-            const tubeMaterial = new THREE.MeshBasicMaterial({
+            const tubeMaterial = new THREE.MeshStandardMaterial({
                 color: 0xff3300,
                 transparent: true,
                 opacity: 0,
                 emissive: 0xff3300,
-                emissiveIntensity: 2
+                emissiveIntensity: 2,
+                roughness: 0.5,
+                metalness: 0.1
             });
 
             const flow = new THREE.Mesh(tubeGeometry, tubeMaterial);
@@ -491,10 +493,12 @@
         function spawnLavaParticle() {
             // Create erupting lava particle
             const geometry = new THREE.SphereGeometry(0.2, 8, 8);
-            const material = new THREE.MeshBasicMaterial({
+            const material = new THREE.MeshStandardMaterial({
                 color: 0xff3300,
                 emissive: 0xff3300,
-                emissiveIntensity: 2
+                emissiveIntensity: 2,
+                roughness: 0.7,
+                metalness: 0.2
             });
             const particle = new THREE.Mesh(geometry, material);
 
@@ -532,8 +536,12 @@
 
                 // Color transition (red -> orange -> dark)
                 const colorValue = particle.life;
-                particle.material.color.setRGB(1, colorValue * 0.3, 0);
-                particle.material.emissive.setRGB(1, colorValue * 0.3, 0);
+                if (particle.material.color) {
+                    particle.material.color.setRGB(1, colorValue * 0.3, 0);
+                }
+                if (particle.material.emissive) {
+                    particle.material.emissive.setRGB(1, colorValue * 0.3, 0);
+                }
 
                 // Remove dead particles
                 if (particle.life <= 0 || particle.position.y < 0) {
