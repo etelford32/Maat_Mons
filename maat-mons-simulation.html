@@ -96,6 +96,16 @@
             transform: scale(1.05);
         }
 
+        #controls-panel button.erupting {
+            background: #ff4500;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 69, 0, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 69, 0, 1); }
+        }
+
         #nasa-credit {
             position: absolute;
             bottom: 20px;
@@ -175,6 +185,7 @@
         </div>
 
         <div id="controls-panel" class="hidden">
+            <button id="eruption-btn">Start Eruption 🌋</button>
             <button id="rotate-btn">Auto Rotate</button>
             <button id="zoom-in-btn">Zoom In</button>
             <button id="zoom-out-btn">Zoom Out</button>
@@ -191,6 +202,10 @@
         // Scene setup
         let scene, camera, renderer, volcano, atmosphereGlow;
         let autoRotate = false;
+        let isErupting = false;
+        let lavaParticles = [];
+        let lavaFlows = [];
+        let craterLava, craterLavaGlow;
         let controls = {
             mouseDown: false,
             mouseX: 0,
@@ -240,6 +255,9 @@
 
             // Stars
             createStars();
+
+            // Create lava effects (initially hidden)
+            createLavaEffects();
 
             // Event listeners
             setupEventListeners();
@@ -399,6 +417,182 @@
             scene.add(stars);
         }
 
+        function createLavaEffects() {
+            // Create bubbling crater lava pool
+            const craterGeometry = new THREE.CircleGeometry(2.5, 32);
+            const craterMaterial = new THREE.MeshBasicMaterial({
+                color: 0xff2200,
+                transparent: true,
+                opacity: 0
+            });
+            craterLava = new THREE.Mesh(craterGeometry, craterMaterial);
+            craterLava.position.set(0, 7.8, 0);
+            craterLava.rotation.x = -Math.PI / 2;
+            scene.add(craterLava);
+
+            // Crater lava glow
+            const glowGeometry = new THREE.CircleGeometry(3.5, 32);
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: 0xff4500,
+                transparent: true,
+                opacity: 0
+            });
+            craterLavaGlow = new THREE.Mesh(glowGeometry, glowMaterial);
+            craterLavaGlow.position.set(0, 7.9, 0);
+            craterLavaGlow.rotation.x = -Math.PI / 2;
+            scene.add(craterLavaGlow);
+
+            // Create lava flow streams (8 streams down the slopes)
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const flowPath = createLavaFlow(angle);
+                lavaFlows.push(flowPath);
+            }
+        }
+
+        function createLavaFlow(angle) {
+            // Create a curved path for lava flowing down the volcano
+            const points = [];
+            const segments = 40;
+
+            for (let i = 0; i < segments; i++) {
+                const t = i / segments;
+                const distance = 3 + t * 25; // From crater to base
+                const height = 7.5 - t * t * 7; // Quadratic descent
+
+                // Add some winding to the flow
+                const wiggle = Math.sin(t * 10) * 0.5;
+                const x = Math.cos(angle + wiggle) * distance;
+                const z = Math.sin(angle + wiggle) * distance;
+
+                points.push(new THREE.Vector3(x, height, z));
+            }
+
+            const curve = new THREE.CatmullRomCurve3(points);
+            const tubeGeometry = new THREE.TubeGeometry(curve, segments, 0.3, 8, false);
+            const tubeMaterial = new THREE.MeshBasicMaterial({
+                color: 0xff3300,
+                transparent: true,
+                opacity: 0,
+                emissive: 0xff3300,
+                emissiveIntensity: 2
+            });
+
+            const flow = new THREE.Mesh(tubeGeometry, tubeMaterial);
+            scene.add(flow);
+
+            return {
+                mesh: flow,
+                progress: 0,
+                maxProgress: 0
+            };
+        }
+
+        function spawnLavaParticle() {
+            // Create erupting lava particle
+            const geometry = new THREE.SphereGeometry(0.2, 8, 8);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0xff3300,
+                emissive: 0xff3300,
+                emissiveIntensity: 2
+            });
+            const particle = new THREE.Mesh(geometry, material);
+
+            // Start at crater
+            particle.position.set(
+                (Math.random() - 0.5) * 2,
+                8,
+                (Math.random() - 0.5) * 2
+            );
+
+            // Random velocity
+            particle.velocity = new THREE.Vector3(
+                (Math.random() - 0.5) * 0.3,
+                Math.random() * 0.5 + 0.3,
+                (Math.random() - 0.5) * 0.3
+            );
+
+            particle.life = 1.0;
+            scene.add(particle);
+
+            lavaParticles.push(particle);
+        }
+
+        function updateLavaParticles() {
+            for (let i = lavaParticles.length - 1; i >= 0; i--) {
+                const particle = lavaParticles[i];
+
+                // Update position with gravity
+                particle.velocity.y -= 0.015; // Gravity
+                particle.position.add(particle.velocity);
+
+                // Update life and opacity
+                particle.life -= 0.015;
+                particle.material.opacity = Math.max(0, particle.life);
+
+                // Color transition (red -> orange -> dark)
+                const colorValue = particle.life;
+                particle.material.color.setRGB(1, colorValue * 0.3, 0);
+                particle.material.emissive.setRGB(1, colorValue * 0.3, 0);
+
+                // Remove dead particles
+                if (particle.life <= 0 || particle.position.y < 0) {
+                    scene.remove(particle);
+                    lavaParticles.splice(i, 1);
+                }
+            }
+        }
+
+        function updateLavaFlows() {
+            for (let flow of lavaFlows) {
+                if (isErupting) {
+                    // Grow the lava flows
+                    if (flow.maxProgress < 1.0) {
+                        flow.maxProgress += 0.003; // Slow oozing growth
+                    }
+                }
+
+                // Animate the flowing effect
+                flow.progress += 0.02;
+                if (flow.progress > 1) flow.progress = 0;
+
+                // Update opacity based on how much has "flowed"
+                flow.mesh.material.opacity = Math.min(0.8, flow.maxProgress);
+
+                // Pulsing glow effect
+                const pulse = Math.sin(Date.now() * 0.003 + flow.progress * Math.PI * 2) * 0.2 + 0.8;
+                flow.mesh.material.emissiveIntensity = pulse * 2;
+            }
+        }
+
+        function startEruption() {
+            isErupting = true;
+
+            // Show crater lava
+            craterLava.material.opacity = 0.9;
+            craterLavaGlow.material.opacity = 0.4;
+        }
+
+        function stopEruption() {
+            isErupting = false;
+
+            // Fade out crater lava
+            craterLava.material.opacity = 0;
+            craterLavaGlow.material.opacity = 0;
+
+            // Reset lava flows
+            for (let flow of lavaFlows) {
+                flow.maxProgress = 0;
+                flow.mesh.material.opacity = 0;
+            }
+
+            // Remove all particles
+            for (let particle of lavaParticles) {
+                scene.remove(particle);
+            }
+            lavaParticles = [];
+        }
+
         function setupEventListeners() {
             // Mouse controls
             renderer.domElement.addEventListener('mousedown', (e) => {
@@ -432,6 +626,19 @@
             });
 
             // Button controls
+            document.getElementById('eruption-btn').addEventListener('click', () => {
+                const btn = document.getElementById('eruption-btn');
+                if (isErupting) {
+                    stopEruption();
+                    btn.textContent = 'Start Eruption 🌋';
+                    btn.classList.remove('erupting');
+                } else {
+                    startEruption();
+                    btn.textContent = 'Stop Eruption 🛑';
+                    btn.classList.add('erupting');
+                }
+            });
+
             document.getElementById('rotate-btn').addEventListener('click', () => {
                 autoRotate = !autoRotate;
                 document.getElementById('rotate-btn').textContent = autoRotate ? 'Stop Rotate' : 'Auto Rotate';
@@ -451,6 +658,13 @@
                 atmosphereGlow.rotation.z = 0;
                 autoRotate = false;
                 document.getElementById('rotate-btn').textContent = 'Auto Rotate';
+
+                // Stop eruption
+                if (isErupting) {
+                    stopEruption();
+                    document.getElementById('eruption-btn').textContent = 'Start Eruption 🌋';
+                    document.getElementById('eruption-btn').classList.remove('erupting');
+                }
             });
 
             // Window resize
@@ -476,6 +690,30 @@
                 atmosphereGlow.scale.y = 1 + Math.sin(Date.now() * 0.001) * 0.02;
                 atmosphereGlow.scale.z = 1 + Math.sin(Date.now() * 0.001) * 0.02;
             }
+
+            // Lava effects
+            if (isErupting) {
+                // Spawn lava particles occasionally
+                if (Math.random() < 0.15) {
+                    spawnLavaParticle();
+                }
+
+                // Bubbling crater effect
+                if (craterLava) {
+                    const bubble = Math.sin(Date.now() * 0.005) * 0.1 + 0.9;
+                    craterLava.material.opacity = bubble;
+                    craterLava.scale.set(1 + Math.sin(Date.now() * 0.003) * 0.05, 1 + Math.sin(Date.now() * 0.003) * 0.05, 1);
+                }
+
+                if (craterLavaGlow) {
+                    const glowPulse = Math.sin(Date.now() * 0.004) * 0.2 + 0.4;
+                    craterLavaGlow.material.opacity = glowPulse;
+                    craterLavaGlow.scale.set(1 + Math.sin(Date.now() * 0.002) * 0.1, 1 + Math.sin(Date.now() * 0.002) * 0.1, 1);
+                }
+            }
+
+            updateLavaParticles();
+            updateLavaFlows();
 
             renderer.render(scene, camera);
         }
